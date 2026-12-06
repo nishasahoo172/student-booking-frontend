@@ -30,3 +30,12 @@ export async function getMyCredits() {
   const res = await api.get("/bookings/me/credits");
   return res.data;
 }
+
+export async function cancelBooking(bookingId, reason = "") {
+  const { data } = await api.patch(
+    `/bookings/${bookingId}/cancel`,
+    { reason }
+  );
+
+  return data;
+}

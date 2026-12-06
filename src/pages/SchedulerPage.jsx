@@ -172,6 +172,34 @@ const isDataCenter = slug === "dc-scheduler";
 const dcLab = isDataCenter
   ? DC_LABS[(lab || "").toLowerCase()]
   : null;
+
+  const isSecurity = slug === "security-scheduler";
+
+const SECURITY_LABS = {
+  exam: {
+    label: "Security Exam Lab",
+    rackLabel: "Rack",
+    durationMinutes: 240,
+  },
+
+  ise: {
+    label: "ISE Lab",
+    rackLabel: "ISE Rack",
+    durationMinutes: 120,
+  },
+
+  other: {
+    label: "Other Labs",
+    rackLabel: "Rack",
+    durationMinutes: null,
+  },
+};
+
+const [securityLab, setSecurityLab] = useState("exam");
+
+const securityLabMeta = isSecurity
+  ? SECURITY_LABS[securityLab]
+  : null;
  
   const courseMeta = useMemo(() => {
     const s = (slug || "").toLowerCase();
@@ -201,7 +229,7 @@ const [view, setView] = useState("week");
 
 const [busyEvents, setBusyEvents] = useState([]);
 
-const [upcomingBooking, setUpcomingBooking] = useState(null);
+const [upcomingBookings, setUpcomingBookings] = useState([]);
 const [loadingUpcoming, setLoadingUpcoming] = useState(true);
 
 const events = useMemo(() => {
@@ -230,6 +258,35 @@ const events = useMemo(() => {
   }, [view, focusDate, weekStart]);
  
   const hours = useMemo(() => Array.from({ length: 24 }, (_, i) => i), []);
+
+  const SECURITY_EXAM_SLOTS = [
+  { startHour: 0, endHour: 4, label: "12am – 4am" },
+  { startHour: 4, endHour: 8, label: "4am – 8am" },
+  { startHour: 8, endHour: 12, label: "8am – 12pm" },
+  { startHour: 12, endHour: 16, label: "12pm – 4pm" },
+  { startHour: 16, endHour: 20, label: "4pm – 8pm" },
+  { startHour: 20, endHour: 24, label: "8pm – 12am" },
+];
+
+const SECURITY_ISE_SLOTS = [
+  { startHour: 0, endHour: 2, label: "12am – 2am" },
+  { startHour: 2, endHour: 4, label: "2am – 4am" },
+  { startHour: 4, endHour: 6, label: "4am – 6am" },
+  { startHour: 6, endHour: 8, label: "6am – 8am" },
+  { startHour: 8, endHour: 10, label: "8am – 10am" },
+  { startHour: 10, endHour: 12, label: "10am – 12pm" },
+  { startHour: 12, endHour: 14, label: "12pm – 2pm" },
+  { startHour: 14, endHour: 16, label: "2pm – 4pm" },
+  { startHour: 16, endHour: 18, label: "4pm – 6pm" },
+  { startHour: 18, endHour: 20, label: "6pm – 8pm" },
+  { startHour: 20, endHour: 22, label: "8pm – 10pm" },
+  { startHour: 22, endHour: 24, label: "10pm – 12am" },
+];
+
+const securitySlots =
+  securityLab === "ise"
+    ? SECURITY_ISE_SLOTS
+    : SECURITY_EXAM_SLOTS;
  
   // ✅ load busy with rack filter
  const loadBusy = useCallback(async () => {
@@ -241,13 +298,22 @@ const events = useMemo(() => {
   try {
 
     const res = await api.get("/scheduler/busy", {
-      params: {
-        vendor: courseMeta.vendor,
-        course: courseMeta.slug,
-       rack: effectiveRack,
-        start: start.toLocaleString("sv-SE").replace(" ", "T"),
-        end: end.toLocaleString("sv-SE").replace(" ", "T"),
-      },
+     params: {
+     vendor: courseMeta.vendor,
+     course: courseMeta.slug,
+     rack: effectiveRack,
+
+    ...(isSecurity && securityLab === "exam"
+    ? { labTopic: "SECURITY_EXAM" }
+    : {}),
+
+   ...(isSecurity && securityLab === "ise"
+    ? { labTopic: "ISE" }
+    : {}),
+
+   start: start.toLocaleString("sv-SE").replace(" ", "T"),
+   end: end.toLocaleString("sv-SE").replace(" ", "T"),
+   },
     });
 
     const raw =
@@ -283,30 +349,221 @@ const events = useMemo(() => {
     setBusyEvents([]);
   }
 
-}, [courseMeta, weekStart, focusDate, view, effectiveRack]);
+}, [
+  courseMeta,
+  weekStart,
+  focusDate,
+  view,
+  effectiveRack,
+  isSecurity,
+  securityLab,
+]);
 
 
-  const loadUpcomingBooking = useCallback(async () => {
+const loadUpcomingBookings = useCallback(async () => {
+  if (!courseMeta) return;
+
   try {
-const { data } = await api.get("/bookings/upcoming", {
-  params: {
-    vendor: courseMeta.vendor,
-    course: courseMeta.slug,
-    ...(isDataCenter && dcLab
-      ? { labTopic: dcLab.label }
-      : {}),
-  },
-});
+ const { data } = await api.get("/bookings/bookings");
 
-    console.log("Upcoming Booking:", data);
+    const rows = Array.isArray(data)
+      ? data
+      : [];
 
-    setUpcomingBooking(data);
+    const now = new Date();
+
+    const filtered = rows
+      .filter((booking) => {
+        const status = String(
+          booking.status || ""
+        ).toUpperCase();
+
+        if (
+          !["RESERVED", "ACTIVE"].includes(
+            status
+          )
+        ) {
+          return false;
+        }
+
+        if (
+          booking.course !==
+          courseMeta.slug
+        ) {
+          return false;
+        }
+
+        const end =
+          parseMySQLDateTime(
+            booking.endTime
+          );
+
+        if (!end || end <= now) {
+          return false;
+        }
+
+        const topic = String(
+          booking.labTopic || ""
+        )
+          .trim()
+          .toUpperCase();
+
+        // =========================
+        // DATA CENTER
+        // =========================
+        if (
+          isDataCenter &&
+          dcLab
+        ) {
+          return (
+            topic ===
+            dcLab.label.toUpperCase()
+          );
+        }
+
+        // =========================
+        // SECURITY
+        // =========================
+        if (isSecurity) {
+          if (securityLab === "exam") {
+            return (
+              topic ===
+                "SECURITY_EXAM" ||
+              topic === ""
+            );
+          }
+
+          if (securityLab === "ise") {
+            return topic === "ISE";
+          }
+
+          if (securityLab === "other") {
+            return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        return (
+          parseMySQLDateTime(
+            a.startTime
+          ) -
+          parseMySQLDateTime(
+            b.startTime
+          )
+        );
+      })
+      .map((booking) => {
+        const start =
+          parseMySQLDateTime(
+            booking.startTime
+          );
+
+        const end =
+          parseMySQLDateTime(
+            booking.endTime
+          );
+
+        const durationHours =
+          Math.round(
+            (end - start) /
+              (1000 * 60 * 60)
+          );
+
+        const dateLabel =
+          start.toLocaleDateString(
+            "en-IN",
+            {
+              weekday: "long",
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }
+          );
+
+        const timeLabel =
+          `${start.toLocaleTimeString(
+            "en-IN",
+            {
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            }
+          )} - ${end.toLocaleTimeString(
+            "en-IN",
+            {
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            }
+          )}`;
+
+        const topic = String(
+          booking.labTopic || ""
+        )
+          .trim()
+          .toUpperCase();
+
+        let rackLabel =
+          `Rack ${booking.rack}`;
+
+        if (isDataCenter) {
+          rackLabel =
+            booking.labTopic ||
+            rackLabel;
+        }
+
+        if (
+          isSecurity &&
+          topic === "ISE"
+        ) {
+          rackLabel = "ISE Rack";
+        }
+
+        return {
+          ...booking,
+
+          courseTitle:
+            courseMeta.title,
+
+          rackLabel,
+
+          dateLabel,
+
+          timeLabel,
+
+          durationLabel:
+            `${durationHours} Hours`,
+        };
+      });
+
+    console.log(
+      "Upcoming Bookings:",
+      filtered
+    );
+
+    setUpcomingBookings(filtered);
+
   } catch (err) {
-    console.error("[upcomingBooking]", err);
+    console.error(
+      "[upcomingBookings]",
+      err
+    );
+
+    setUpcomingBookings([]);
+
   } finally {
     setLoadingUpcoming(false);
   }
-}, [courseMeta]);
+
+}, [
+  courseMeta,
+  isDataCenter,
+  dcLab,
+  isSecurity,
+  securityLab,
+]);
 
 useEffect(() => {
 
@@ -329,7 +586,7 @@ setAccessDenied(null);
 
 await loadBusy();
 
-await loadUpcomingBooking();
+await loadUpcomingBookings();
 
     } catch (e) {
 
@@ -355,7 +612,11 @@ await loadUpcomingBooking();
 
   initializeScheduler();
 
-}, [courseMeta, loadBusy, loadUpcomingBooking]);
+}, [
+  courseMeta,
+  loadBusy,
+  loadUpcomingBookings
+]);
 
   if (!courseMeta) {
     return (
@@ -420,9 +681,13 @@ const payload = {
       : rack || selectedRack
   ),
 
-  ...(isDataCenter && dcLab
-    ? { labTopic: dcLab.label }
-    : {}),
+...(isDataCenter && dcLab
+  ? { labTopic: dcLab.label }
+  : isSecurity && securityLab === "exam"
+  ? { labTopic: "SECURITY_EXAM" }
+  : isSecurity && securityLab === "ise"
+  ? { labTopic: "ISE" }
+  : {}),
 
   startISO: slotStart
     .toLocaleString("sv-SE")
@@ -431,12 +696,15 @@ const payload = {
   lengthMinutes: Number(lengthMinutes),
 };
  
-  const data = await createBooking(payload);
-  await loadBusy();
-  setModalOpen(false);
-  return data;
+const data = await createBooking(payload);
+
+await loadBusy();
+await loadUpcomingBookings();
+
+setModalOpen(false);
+
+return data;
 };
- 
   // ✅ group events by day using parseMySQLDateTime
   const eventsByDay = useMemo(() => {
     const map = new Map();
@@ -456,10 +724,11 @@ const payload = {
     return map;
   }, [days, events]);
  
-  const gridCols = useMemo(
-    () => `var(--timeColWidth) repeat(${days.length}, 1fr)`,
-    [days.length]
-  );
+const gridCols = useMemo(
+  () =>
+    `${isSecurity ? "130px" : "var(--timeColWidth)"} repeat(${days.length}, 1fr)`,
+  [days.length, isSecurity]
+);
  
   return (
   <div className="scPage">
@@ -496,18 +765,67 @@ const payload = {
 
   
 
-      <div className="scShell">
-        <div className="scCard">
+     <div className="scShell">
+     <div className="scCard">
 
-          {!loadingUpcoming && (
-          <UpcomingBookingCard
-          booking={upcomingBooking}
-           onSuccess={async () => {
-            await loadUpcomingBooking();
-               await loadBusy();
-           }}
-           />
-           )}
+    {!loadingUpcoming && (
+  <div
+    style={{
+      display: "grid",
+      gap: "10px",
+      marginBottom: "20px",
+    }}
+  >
+    {upcomingBookings.length > 0 && (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          marginBottom: "4px",
+        }}
+      >
+        <strong
+          style={{
+            fontSize: "18px",
+          }}
+        >
+          📅 Upcoming Labs
+        </strong>
+
+        <span
+          style={{
+            fontSize: "13px",
+            color: "#64748b",
+          }}
+        >
+          ({upcomingBookings.length})
+        </span>
+      </div>
+    )}
+
+    {upcomingBookings.length === 0 ? (
+      <UpcomingBookingCard
+        booking={null}
+        onSuccess={async () => {
+          await loadUpcomingBookings();
+          await loadBusy();
+        }}
+      />
+    ) : (
+      upcomingBookings.map((booking) => (
+        <UpcomingBookingCard
+          key={booking.id}
+          booking={booking}
+          onSuccess={async () => {
+            await loadUpcomingBookings();
+            await loadBusy();
+          }}
+        />
+      ))
+    )}
+  </div>
+)}
 
           <div className="scToolbar">
             <div className="scLeftTools">
@@ -538,7 +856,7 @@ const payload = {
             </div>
 
 
-         {isDataCenter && dcLab ? (
+{isDataCenter && dcLab ? (
   <div className="scRackSelector">
     <label>Lab:</label>
 
@@ -557,6 +875,54 @@ const payload = {
       <option value="ucs">UCS</option>
     </select>
   </div>
+) : isSecurity ? (
+  <>
+    <div className="scRackSelector">
+      <label>Lab:</label>
+
+      <select
+        value={securityLab}
+        onChange={(e) => {
+          setSecurityLab(e.target.value);
+        }}
+      >
+        <option value="exam">CCIE Security</option>
+        <option value="ise">ISE Lab</option>
+        <option value="other">Other Labs</option>
+      </select>
+    </div>
+
+    {securityLab === "exam" && (
+      <div className="scRackSelector">
+        <label>Rack:</label>
+
+        <select
+          value={selectedRack}
+          onChange={(e) =>
+            setSelectedRack(e.target.value)
+          }
+        >
+          {availableRacks.map((rack) => (
+            <option key={rack} value={rack}>
+              Rack {rack}
+            </option>
+          ))}
+        </select>
+      </div>
+    )}
+
+    {securityLab === "ise" && (
+      <div className="scRackSelector">
+        <label>ISE Rack:</label>
+
+        <select value="ise" disabled>
+          <option value="ise">
+            ISE Rack
+          </option>
+        </select>
+      </div>
+    )}
+  </>
 ) : (
   <div className="scRackSelector">
     <label>Rack:</label>
@@ -576,7 +942,6 @@ const payload = {
   </div>
 )}
 
-
             <div className="scViewToggle">
               <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}>
                 week
@@ -594,67 +959,197 @@ const payload = {
                   {d.toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" })}
                 </div>
               ))}
-              {hours.map((h) => (
-                <div key={h} style={{ display: "contents" }}>
-                  <div className="scTimeCell">{labelHour(h)}</div>
+
+              {isSecurity ? (
+  securityLab === "other" ? (
+    <div
+      style={{
+        gridColumn: `1 / ${days.length + 2}`,
+        padding: "40px 20px",
+        textAlign: "center",
+      }}
+    >
+      <h3 style={{ marginBottom: "8px" }}>
+        Other Labs
+      </h3>
+
+      <p style={{ margin: 0, color: "#666" }}>
+        No lab resources are available yet.
+      </p>
+
+      <p style={{ margin: "6px 0 0", color: "#888" }}>
+        Booking will be enabled once the rack configuration is available.
+      </p>
+    </div>
+  ) : (
+    securitySlots.map((slot) => (
+      <div key={slot.label} style={{ display: "contents" }}>
+        <div className="scTimeCell">
+          {slot.label}
+        </div>
+
+        {days.map((d) => {
+          const start = new Date(d);
+          start.setHours(slot.startHour, 0, 0, 0);
+
+          const end = new Date(d);
+
+          if (slot.endHour === 24) {
+            end.setDate(end.getDate() + 1);
+            end.setHours(0, 0, 0, 0);
+          } else {
+            end.setHours(slot.endHour, 0, 0, 0);
+          }
+
+          const busy = events.some((ev) => {
+            const evStart = parseMySQLDateTime(ev.start);
+            const evEnd = parseMySQLDateTime(ev.end);
+
+            if (!evStart || !evEnd) return false;
+
+            return evStart < end && evEnd > start;
+          });
+
+          const key = `${ymd(d)}|${slot.startHour}`;
+
+          return (
+            <div
+              key={key}
+              className={`scCell ${busy ? "isBusy" : "isFree"}`}
+              onClick={() =>
+                !busy && clickCell(d, slot.startHour)
+              }
+              title={busy ? "Busy" : "Click to reserve"}
+            >
+              {!busy && (
+                <button
+                  type="button"
+                  className="scPlus"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    clickCell(d, slot.startHour);
+                  }}
+                  aria-label="Create reservation"
+                >
+                  +
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    ))
+  )
+
+) : (
+  hours.map((h) => (
+    <div key={h} style={{ display: "contents" }}>
+      <div className="scTimeCell">
+        {labelHour(h)}
+      </div>
+
+      {days.map((d) => {
+        const key = `${ymd(d)}|${h}`;
+        const busy = !!busyLookup[key];
+        const showPlus =
+          !busy && h % SLOT_STEP_HOURS === 0;
+
+        return (
+          <div
+            key={key}
+            className={`scCell ${busy ? "isBusy" : "isFree"}`}
+            onClick={() => !busy && clickCell(d, h)}
+            title={busy ? "Busy" : "Click to reserve"}
+          >
+            {showPlus && (
+              <button
+                type="button"
+                className="scPlus"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clickCell(d, h);
+                }}
+                aria-label="Create reservation"
+              >
+                +
+              </button>
+            )}
+          </div>
+        );
+      })}
+     </div>
+      ))
+   )} 
+        
  
-                  {days.map((d) => {
-                    const key = `${ymd(d)}|${h}`;
-                    const busy = !!busyLookup[key];
-                    const showPlus = !busy && h % SLOT_STEP_HOURS === 0;
- 
-                    return (
-                      <div
-                        key={key}
-                        className={`scCell ${busy ? "isBusy" : "isFree"}`}
-                        onClick={() => !busy && clickCell(d, h)}
-                        title={busy ? "Busy" : "Click to reserve"}
-                      >
-                        {showPlus && (
-                          <button
-                            type="button"
-                            className="scPlus"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              clickCell(d, h);
-                            }}
-                            aria-label="Create reservation"
-                          >
-                            +
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
- 
-              <div className="scOverlayLayer" aria-hidden="true" style={{ gridTemplateColumns: gridCols }}>
-                {days.map((d, dayIndex) => {
-                  const list = eventsByDay.get(ymd(d)) || [];
-                  const col = 2 + dayIndex;
- 
-                  return list.map((ev) => {
-                    const s = parseMySQLDateTime(ev.start);
-                    const e = parseMySQLDateTime(ev.end);
-                    if (!s || !e) return null;
- 
-                    const r1 = startRowLine(s);
-                    const r2 = endRowLine(e);
- 
-                    return (
-                      <div
-                        key={`${ev.bookingId || ev.start}-${ev.end}-${col}`}
-                        className="scEventBlock scEventBusy"
-                        style={{ gridColumn: `${col} / ${col + 1}`, gridRow: `${r1} / ${r2}` }}
-                        title={formatRangeLabel(ev.start, ev.end)}
-                      >
-                        <div className="scEventTime">{formatRangeLabel(ev.start, ev.end)}</div>
-                      </div>
-                    );
-                  });
-                })}
-              </div>
+      <div
+            className="scOverlayLayer"
+            aria-hidden="true"
+            style={{ gridTemplateColumns: gridCols }}
+           >
+            {securityLab !== "other" &&
+           days.map((d, dayIndex) => {
+            const list = eventsByDay.get(ymd(d)) || [];
+           const col = 2 + dayIndex;
+
+           return list.map((ev) => {
+           const s = parseMySQLDateTime(ev.start);
+           const e = parseMySQLDateTime(ev.end);
+
+            if (!s || !e) return null;
+
+           let r1;
+           let r2;
+   
+           if (isSecurity) {
+          const matchedSlotIndex = securitySlots.findIndex((slot) => {
+            const slotStart = new Date(d);
+            slotStart.setHours(slot.startHour, 0, 0, 0);
+
+            const slotEnd = new Date(d);
+
+            if (slot.endHour === 24) {
+              slotEnd.setDate(slotEnd.getDate() + 1);
+              slotEnd.setHours(0, 0, 0, 0);
+            } else {
+              slotEnd.setHours(slot.endHour, 0, 0, 0);
+            }
+
+            return s < slotEnd && e > slotStart;
+          });
+
+          if (matchedSlotIndex === -1) {
+            return null;
+          }
+
+          // row 1 = header, so first booking row starts at row 2
+          r1 = 2 + matchedSlotIndex;
+          r2 = r1 + 1;
+           } else {
+          // Keep existing hourly behavior for all other courses
+          r1 = startRowLine(s);
+          r2 = endRowLine(e);
+           }
+
+          return (
+          <div
+            key={`${ev.bookingId || ev.start}-${ev.end}-${col}`}
+            className="scEventBlock scEventBusy"
+            style={{
+              gridColumn: `${col} / ${col + 1}`,
+              gridRow: `${r1} / ${r2}`,
+            }}
+            title={formatRangeLabel(ev.start, ev.end)}
+          >
+            <div className="scEventTime">
+              {formatRangeLabel(ev.start, ev.end)}
+            </div>
+          </div>
+         );
+          });
+         })}
+      </div>
+
             </div>
           </div>
         </div>
@@ -675,6 +1170,7 @@ const payload = {
   allowedRacks={availableRacks}
   isDataCenter={isDataCenter}
   labLabel={dcLab?.label || ""}
+  securityLab={securityLab}
 />
  
 </div>

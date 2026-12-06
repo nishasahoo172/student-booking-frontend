@@ -11,6 +11,11 @@ export const approveUser = (email) =>
 export const getBookings = () =>
   api.get("/admin/bookings");
 
+export const cancelAdminBooking = (id, reason) =>
+  api.patch(`/admin/bookings/${id}/cancel`, {
+    reason,
+  });
+
 export const getReportSummary = () =>
   api.get("/admin/reports/summary");
 

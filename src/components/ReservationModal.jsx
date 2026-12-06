@@ -19,13 +19,26 @@ export default function ReservationModal({
   open,
   onClose,
   courseTitle,
+  courseSlug,
   startDate,
   onSubmit,
   initialUser,
   allowedRacks = ["1"],
   isDataCenter = false,
   labLabel = "",
+  securityLab = "exam",
 }) {
+
+const isSecurity = courseSlug === "security-scheduler";
+const isSecurityExam = isSecurity && securityLab === "exam";
+const isSecurityISE = isSecurity && securityLab === "ise";
+
+const fixedSecurityDuration = isSecurityISE
+  ? 120
+  : isSecurityExam
+  ? 240
+  : null;
+
   const [form, setForm] = useState({
     rack: allowedRacks?.[0] ?? "1", // ✅ NEW
     fullName: "",
@@ -38,19 +51,44 @@ export default function ReservationModal({
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    setErr("");
-    setLoading(false);
+useEffect(() => {
+  if (!open) return;
 
-    setForm((s) => ({
-      ...s,
-      rack: allowedRacks?.[0] ?? s.rack ?? "1",
-      fullName: initialUser?.fullName || s.fullName || "",
-      email: initialUser?.email || s.email || "",
-      phone: initialUser?.phone || s.phone || "",
-    }));
-  }, [open, initialUser, allowedRacks]);
+  setErr("");
+  setLoading(false);
+
+  setForm((s) => ({
+    ...s,
+
+    rack: allowedRacks?.[0] ?? s.rack ?? "1",
+
+    fullName:
+      initialUser?.fullName ||
+      s.fullName ||
+      "",
+
+    email:
+      initialUser?.email ||
+      s.email ||
+      "",
+
+    phone:
+      initialUser?.phone ||
+      s.phone ||
+      "",
+
+    lengthMinutes:
+      fixedSecurityDuration ??
+      s.lengthMinutes ??
+      240,
+  }));
+}, [
+  open,
+  initialUser,
+  allowedRacks,
+  fixedSecurityDuration,
+]);
+
 
   const lengthMeta = useMemo(() => {
     return LENGTH_OPTIONS.find((x) => x.minutes === Number(form.lengthMinutes)) || LENGTH_OPTIONS[1];
@@ -126,18 +164,30 @@ export default function ReservationModal({
 
         <div className="rmBody">
           {/* Rack (REQUIRED) */}
-         {isDataCenter ? (
+       {isDataCenter ? (
   <>
     <label className="rmLabel">Lab</label>
+
     <input
       className="rmInput"
       value={labLabel}
       readOnly
     />
   </>
+) : isSecurityISE ? (
+  <>
+    <label className="rmLabel">Rack</label>
+
+    <input
+      className="rmInput"
+      value="ISE Rack"
+      readOnly
+    />
+  </>
 ) : (
   <>
     <label className="rmLabel">Rack *</label>
+
     <select
       className="rmInput"
       value={form.rack}
@@ -162,24 +212,59 @@ export default function ReservationModal({
               <input className="rmInput" value={startText} readOnly />
             </div>
             <div>
-              <label className="rmLabel">Length *</label>
-              <select
-                className="rmInput"
-                value={form.lengthMinutes}
-                onChange={(e) =>
-                  setForm((s) => ({ ...s, lengthMinutes: Number(e.target.value) }))
-                }
-              >
-                {LENGTH_OPTIONS.map((o) => (
-                  <option key={o.minutes} value={o.minutes}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <div className="rmHint">
-                Price: <b>{lengthMeta.credits} credits</b>
-              </div>
-            </div>
+  <label className="rmLabel">Length *</label>
+
+ {isSecurityExam ? (
+  <>
+    <input
+      className="rmInput"
+      value="4 hours (240 mins)"
+      readOnly
+    />
+
+    <div className="rmHint">
+      Price: <b>30 credits</b>
+    </div>
+  </>
+) : isSecurityISE ? (
+  <>
+    <input
+      className="rmInput"
+      value="2 hours (120 mins)"
+      readOnly
+    />
+
+    <div className="rmHint">
+      Price: <b>20 credits</b>
+    </div>
+  </>
+) : (
+  <>
+    <select
+      className="rmInput"
+      value={form.lengthMinutes}
+      onChange={(e) =>
+        setForm((s) => ({
+          ...s,
+          lengthMinutes: Number(e.target.value),
+        }))
+      }
+    >
+      {LENGTH_OPTIONS.map((o) => (
+        <option key={o.minutes} value={o.minutes}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+
+    <div className="rmHint">
+      Price: <b>{lengthMeta.credits} credits</b>
+    </div>
+  </>
+)}
+
+
+</div>
           </div>
           <div className="rmRow1">
             <label className="rmLabel">End (auto)</label>
