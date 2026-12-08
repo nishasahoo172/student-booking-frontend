@@ -501,3 +501,680 @@
 }
 
 
+/* ================================
+   WORLDWIDE TIMEZONE SELECTOR
+   ================================ */
+
+.scTimezoneSelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.scTimezoneSelector label {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #172033;
+}
+.scTimezoneInputWrap {
+  width: 220px;
+}
+
+.scTimezoneInputWrap input {
+  width: 100%;
+  height: 44px;
+
+  padding: 0 14px;
+
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+
+  background: #fff;
+  color: #172033;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  box-sizing: border-box;
+}
+
+.scTimezoneInputWrap input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10);
+}
+@media (min-width: 1100px) {
+  .scToolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .scTimezoneSelector {
+    margin-left: 0;
+  }
+
+  .scViewToggle {
+    flex-shrink: 0;
+  }
+}
+
+/* =========================================
+   SCHEDULER TOOLBAR - CROSS BROWSER FIX
+   ========================================= */
+
+.scToolbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+
+/* Navigation buttons should never shrink */
+.scLeftTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Prevent week/date range wrapping in Chrome */
+.scRange {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: max-content;
+}
+
+/* Lab / Rack selectors stay compact */
+.scRackSelector {
+  flex-shrink: 0;
+}
+
+/* Timezone selector */
+.scTimezoneSelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.scTimezoneSelector label {
+  white-space: nowrap;
+  margin: 0;
+}
+
+.scTimezoneSelector input {
+  width: 215px;
+  min-width: 215px;
+  max-width: 215px;
+}
+
+/* Week / Day should never wrap */
+.scViewToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1350px) {
+  .scToolbar {
+    gap: 12px;
+  }
+
+ .scTimezoneSelector input  {
+    width: 185px;
+    min-width: 185px;
+    max-width: 185px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .scToolbar {
+    flex-wrap: wrap;
+  }
+
+  .scRange {
+    white-space: nowrap;
+  }
+}
+
+.scTimezoneSelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.scTimezoneSelector label {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #172033;
+}
+
+.scTimezoneInputWrap {
+  position: relative;
+  width: 260px;
+}
+
+.scTimezoneInputWrap input {
+  width: 100%;
+  height: 46px;
+
+  padding: 0 38px 0 38px;
+
+  border: 1px solid #d7deea;
+  border-radius: 12px;
+
+  background: #fff;
+  color: #172033;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  box-sizing: border-box;
+}
+
+.scTimezoneInputWrap input:focus {
+  outline: none;
+  border-color: #3b82f6;
+
+  box-shadow:
+    0 0 0 3px
+    rgba(59, 130, 246, 0.12);
+}
+
+.scTimezoneSelector {
+  position: relative;
+}
+
+.scTimezoneHint {
+  position: absolute;
+  top: 48px;
+  left: 92px;
+
+  font-size: 10px;
+  color: #64748b;
+
+  white-space: nowrap;
+}
+/* =========================================
+   DESKTOP SCHEDULER - FIT WITHOUT PAGE SCROLL
+   ========================================= */
+
+.scPage {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.scShell {
+  width: 100%;
+  max-width: 100%;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+
+  gap: 16px;
+  align-items: start;
+
+  box-sizing: border-box;
+}
+
+.scCard {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.scSide {
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
+
+  box-sizing: border-box;
+}
+
+/* Prevent toolbar from forcing page wider */
+.scToolbar {
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  box-sizing: border-box;
+}
+
+.scLeftTools,
+.scRange,
+.scRackSelector,
+.scTimezoneSelector,
+.scViewToggle {
+  flex-shrink: 0;
+}
+
+.scRange {
+  white-space: nowrap;
+}
+
+/* Make selectors slightly more compact */
+.scRackSelector select {
+  max-width: 180px;
+}
+
+.scTimezoneInputWrap {
+  width: 210px;
+}
+
+/* Calendar grid stays inside main card */
+.scGridWrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.scGrid {
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* =========================================
+   FINAL DESKTOP SCHEDULER LAYOUT
+   ========================================= */
+
+/* Main scheduler + right calendar */
+.scShell {
+  width: 100%;
+  max-width: 100%;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+
+  gap: 18px;
+  align-items: start;
+
+  box-sizing: border-box;
+}
+
+.scCard {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.scSide {
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   TOOLBAR
+   ========================= */
+
+.scToolbar {
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+
+  gap: 10px 14px;
+
+  /* IMPORTANT:
+     clean wrap instead of page overflow */
+  flex-wrap: wrap;
+
+  box-sizing: border-box;
+
+  padding-bottom: 6px;
+}
+
+
+/* Previous / next / today */
+.scLeftTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  flex-shrink: 0;
+}
+
+
+/* Date range */
+.scRange {
+  white-space: nowrap;
+
+  font-size: 18px;
+  font-weight: 700;
+
+  flex-shrink: 0;
+
+  margin-right: 4px;
+}
+
+
+/* Lab / Rack controls */
+.scRackSelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  flex-shrink: 0;
+}
+
+.scRackSelector label {
+  margin: 0;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.scRackSelector select {
+  width: auto;
+  min-width: 155px;
+  max-width: 185px;
+
+  height: 44px;
+
+  padding-left: 14px;
+  padding-right: 34px;
+
+  border-radius: 10px;
+}
+
+
+/* =========================
+   TIMEZONE
+   ========================= */
+
+.scTimezoneSelector {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  position: relative;
+
+  flex-shrink: 0;
+}
+
+.scTimezoneInputWrap {
+  width: 205px;
+}
+
+.scTimezoneInputWrap input {
+  width: 100%;
+  height: 44px;
+
+  box-sizing: border-box;
+
+  padding: 0 14px;
+
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+
+  background: #fff;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.scTimezoneHint {
+  position: absolute;
+
+  top: 47px;
+  right: 0;
+
+  font-size: 10px;
+  font-weight: 500;
+
+  color: #64748b;
+
+  white-space: nowrap;
+}
+
+
+/* Week / Day */
+.scViewToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  flex-shrink: 0;
+
+  /* Push to right when room exists */
+  margin-left: auto;
+}
+
+
+/* Calendar grid */
+.scGridWrap {
+  width: 100%;
+  min-width: 0;
+
+  overflow-x: hidden;
+}
+
+.scGrid {
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* Prevent whole page horizontal scroll */
+.scPage {
+  width: 100%;
+  max-width: 100%;
+
+  overflow-x: hidden;
+
+  box-sizing: border-box;
+}
+
+/* =========================================
+   MEDIUM DESKTOP / LAPTOP
+   ========================================= */
+
+@media (max-width: 1500px) {
+
+  .scShell {
+    grid-template-columns:
+      minmax(0, 1fr) 285px;
+
+    gap: 14px;
+  }
+
+  .scSide {
+    width: 285px;
+    min-width: 285px;
+    max-width: 285px;
+  }
+
+  .scRange {
+    font-size: 17px;
+  }
+
+  .scRackSelector select {
+    min-width: 145px;
+    max-width: 165px;
+  }
+
+  .scTimezoneInputWrap {
+    width: 190px;
+  }
+
+  .scToolbar {
+    gap: 10px;
+  }
+}
+
+/* =========================================
+   CLEAN SCHEDULER TOOLBAR
+   ========================================= */
+
+.scToolbar {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+/* TOP ROW */
+.scToolbarTop {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+
+  margin-bottom: 14px;
+}
+
+.scToolbarTop .scLeftTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.scToolbarTop .scRange {
+  margin-left: 4px;
+
+  font-size: 18px;
+  font-weight: 800;
+
+  white-space: nowrap;
+}
+
+.scToolbarTop .scViewToggle {
+  margin-left: auto;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+/* SECOND ROW */
+.scToolbarFilters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  gap: 22px;
+
+ width: 100%;
+max-width: 100%;
+
+  padding: 14px 18px;
+
+  background: #f8fafc;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+
+  box-sizing: border-box;
+
+  margin-bottom: 16px;
+}
+
+
+/* LAB / RACK */
+.scToolbarFilters .scRackSelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-left: 0;
+}
+
+.scToolbarFilters .scRackSelector label,
+.scToolbarFilters .scTimezoneSelector label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #172033;
+  white-space: nowrap;
+}
+
+.scToolbarFilters .scRackSelector select {
+  width: 180px;
+  height: 44px;
+
+  padding: 0 36px 0 14px;
+
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+
+  background: #fff;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  box-sizing: border-box;
+}
+
+
+/* TIMEZONE */
+.scToolbarFilters .scTimezoneSelector {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.scToolbarFilters .scTimezoneInputWrap {
+  width: 210px;
+}
+
+.scToolbarFilters .scTimezoneInputWrap input {
+  width: 100%;
+  height: 44px;
+
+  padding: 0 14px;
+
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+
+  background: #fff;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  box-sizing: border-box;
+}
+
+.scTimezoneHint {
+  position: absolute;
+
+  top: 47px;
+  right: 0;
+
+  font-size: 10px;
+  color: #64748b;
+
+  white-space: nowrap;
+}
+
+
+/* MEDIUM SCREEN */
+@media (max-width: 1200px) {
+  .scToolbarFilters {
+    flex-wrap: wrap;
+  }
+}
+
+
+

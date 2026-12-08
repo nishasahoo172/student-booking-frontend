@@ -8,7 +8,10 @@ import "../styles/schedulerCalendar.css";
 import { createBooking } from "../services/bookingApi";
  import UpcomingBookingCard from "../components/UpcomingBookingCard";
  import "../styles/schedulerPage.css";
-
+import {
+  getBrowserTimezone,
+  getSupportedTimezones,
+} from "../utils/timezone";
  
 // show + at every hour
 const SLOT_STEP_HOURS = 1;
@@ -226,6 +229,28 @@ const effectiveRack =
 
 const [focusDate, setFocusDate] = useState(() => new Date());
 const [view, setView] = useState("week");
+
+const browserTimezone =
+  useMemo(
+    () => getBrowserTimezone(),
+    []
+  );
+
+const supportedTimezones =
+  useMemo(
+    () => getSupportedTimezones(),
+    []
+  );
+
+const [
+  displayTimezone,
+  setDisplayTimezone,
+] = useState(
+  () => getBrowserTimezone()
+);
+
+const [timezoneSearch, setTimezoneSearch] =
+  useState("My Local Time");
 
 const [busyEvents, setBusyEvents] = useState([]);
 
@@ -693,6 +718,7 @@ const payload = {
     .toLocaleString("sv-SE")
     .replace(" ", "T"),
 
+  timeZone: displayTimezone,
   lengthMinutes: Number(lengthMinutes),
 };
  
@@ -806,7 +832,8 @@ const gridCols = useMemo(
 
     {upcomingBookings.length === 0 ? (
       <UpcomingBookingCard
-        booking={null}
+      booking={null}
+      displayTimezone={displayTimezone}
         onSuccess={async () => {
           await loadUpcomingBookings();
           await loadBusy();
@@ -814,10 +841,11 @@ const gridCols = useMemo(
       />
     ) : (
       upcomingBookings.map((booking) => (
-        <UpcomingBookingCard
-          key={booking.id}
-          booking={booking}
-          onSuccess={async () => {
+       <UpcomingBookingCard
+       key={booking.id}
+      booking={booking}
+      displayTimezone={displayTimezone}
+      onSuccess={async () => {
             await loadUpcomingBookings();
             await loadBusy();
           }}
@@ -827,72 +855,153 @@ const gridCols = useMemo(
   </div>
 )}
 
-          <div className="scToolbar">
-            <div className="scLeftTools">
-              <button
-                className="scNavBtn"
-                onClick={() => setFocusDate(addDays(focusDate, view === "day" ? -1 : -7))}
-              >
-                ‹
-              </button>
-              <button
-                className="scNavBtn"
-                onClick={() => setFocusDate(addDays(focusDate, view === "day" ? 1 : 7))}
-              >
-                ›
-              </button>
-              <button className="scTodayBtn" onClick={() => setFocusDate(new Date())}>
-                today
-              </button>
-            </div>
-            <div className="scRange">
-              {view === "day"
-                ? focusDate.toLocaleDateString(undefined, {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  })
-                : fmtRange(weekStart)}
-            </div>
+         <div className="scToolbar">
 
+  {/* TOP ROW */}
+  <div className="scToolbarTop">
 
-{isDataCenter && dcLab ? (
-  <div className="scRackSelector">
-    <label>Lab:</label>
-
-    <select
-      value={(lab || "").toLowerCase()}
-      onChange={(e) => {
-        const selectedLab = e.target.value;
-
-        navigate(
-          `/dc-scheduler/${selectedLab}/calendar`
-        );
-      }}
-    >
-      <option value="aci">ACI</option>
-      <option value="ndfc">NDFC</option>
-      <option value="ucs">UCS</option>
-    </select>
-  </div>
-) : isSecurity ? (
-  <>
-    <div className="scRackSelector">
-      <label>Lab:</label>
-
-      <select
-        value={securityLab}
-        onChange={(e) => {
-          setSecurityLab(e.target.value);
-        }}
+    <div className="scLeftTools">
+      <button
+        className="scNavBtn"
+        onClick={() =>
+          setFocusDate(
+            addDays(
+              focusDate,
+              view === "day" ? -1 : -7
+            )
+          )
+        }
       >
-        <option value="exam">CCIE Security</option>
-        <option value="ise">ISE Lab</option>
-        <option value="other">Other Labs</option>
-      </select>
+        ‹
+      </button>
+
+      <button
+        className="scNavBtn"
+        onClick={() =>
+          setFocusDate(
+            addDays(
+              focusDate,
+              view === "day" ? 1 : 7
+            )
+          )
+        }
+      >
+        ›
+      </button>
+
+      <button
+        className="scTodayBtn"
+        onClick={() => setFocusDate(new Date())}
+      >
+        today
+      </button>
     </div>
 
-    {securityLab === "exam" && (
+    <div className="scRange">
+      {view === "day"
+        ? focusDate.toLocaleDateString(
+            undefined,
+            {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            }
+          )
+        : fmtRange(weekStart)}
+    </div>
+
+    <div className="scViewToggle">
+      <button
+        className={view === "week" ? "active" : ""}
+        onClick={() => setView("week")}
+      >
+        week
+      </button>
+
+      <button
+        className={view === "day" ? "active" : ""}
+        onClick={() => setView("day")}
+      >
+        day
+      </button>
+    </div>
+
+  </div>
+
+
+  {/* FILTER ROW */}
+  <div className="scToolbarFilters">
+
+    {isDataCenter && dcLab ? (
+      <div className="scRackSelector">
+        <label>Lab:</label>
+
+        <select
+          value={(lab || "").toLowerCase()}
+          onChange={(e) => {
+            const selectedLab = e.target.value;
+
+            navigate(
+              `/dc-scheduler/${selectedLab}/calendar`
+            );
+          }}
+        >
+          <option value="aci">ACI</option>
+          <option value="ndfc">NDFC</option>
+          <option value="ucs">UCS</option>
+        </select>
+      </div>
+
+    ) : isSecurity ? (
+      <>
+        <div className="scRackSelector">
+          <label>Lab:</label>
+
+          <select
+            value={securityLab}
+            onChange={(e) =>
+              setSecurityLab(e.target.value)
+            }
+          >
+            <option value="exam">CCIE Security</option>
+            <option value="ise">ISE Lab</option>
+            <option value="other">Other Labs</option>
+          </select>
+        </div>
+
+        {securityLab === "exam" && (
+          <div className="scRackSelector">
+            <label>Rack:</label>
+
+            <select
+              value={selectedRack}
+              onChange={(e) =>
+                setSelectedRack(e.target.value)
+              }
+            >
+              {availableRacks.map((rack) => (
+                <option key={rack} value={rack}>
+                  Rack {rack}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {securityLab === "ise" && (
+          <div className="scRackSelector">
+            <label>ISE Rack:</label>
+
+            <select value="ise" disabled>
+              <option value="ise">
+                ISE Rack
+              </option>
+            </select>
+          </div>
+        )}
+      </>
+
+    ) : (
       <div className="scRackSelector">
         <label>Rack:</label>
 
@@ -911,46 +1020,73 @@ const gridCols = useMemo(
       </div>
     )}
 
-    {securityLab === "ise" && (
-      <div className="scRackSelector">
-        <label>ISE Rack:</label>
 
-        <select value="ise" disabled>
-          <option value="ise">
-            ISE Rack
-          </option>
-        </select>
+<div className="scTimezoneSelector">
+      <label>Time Zone:</label>
+
+      <div className="scTimezoneInputWrap">
+        <input
+          type="text"
+          list="timezone-options"
+          value={timezoneSearch}
+          onFocus={(e) => {
+            e.target.select();
+          }}
+          onChange={(e) => {
+            const value = e.target.value;
+
+            setTimezoneSearch(value);
+
+            if (value === "My Local Time") {
+              setDisplayTimezone(browserTimezone);
+              return;
+            }
+
+            if (supportedTimezones.includes(value)) {
+              setDisplayTimezone(value);
+            }
+          }}
+          onBlur={() => {
+            if (displayTimezone === browserTimezone) {
+              setTimezoneSearch("My Local Time");
+            } else {
+              setTimezoneSearch(displayTimezone);
+            }
+          }}
+          placeholder="Search time zone..."
+        />
       </div>
-    )}
-  </>
-) : (
-  <div className="scRackSelector">
-    <label>Rack:</label>
 
-    <select
-      value={selectedRack}
-      onChange={(e) =>
-        setSelectedRack(e.target.value)
-      }
-    >
-      {availableRacks.map((rack) => (
-        <option key={rack} value={rack}>
-          Rack {rack}
-        </option>
-      ))}
-    </select>
+      <small className="scTimezoneHint">
+     Search worldwide time zones
+    </small>
+
+      <datalist id="timezone-options">
+        <option value="My Local Time" />
+
+        {supportedTimezones
+          .filter(
+            (timezone) =>
+              timezone !== browserTimezone
+          )
+          .map((timezone) => (
+            <option
+              key={timezone}
+              value={timezone}
+            />
+          ))}
+      </datalist>
+    </div>
+
   </div>
-)}
 
-            <div className="scViewToggle">
-              <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}>
-                week
-              </button>
-              <button className={view === "day" ? "active" : ""} onClick={() => setView("day")}>
-                day
-              </button>
-            </div>
-          </div>
+</div>
+
+          
+
+
+          
+
           <div className="scGridWrap">
             <div className="scGrid" style={{ gridTemplateColumns: gridCols }}>
               <div className="scHeadCell" />
@@ -1171,6 +1307,7 @@ const gridCols = useMemo(
   isDataCenter={isDataCenter}
   labLabel={dcLab?.label || ""}
   securityLab={securityLab}
+  displayTimezone={displayTimezone}
 />
  
 </div>

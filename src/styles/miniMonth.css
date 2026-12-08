@@ -1,8 +1,20 @@
+.scSide {
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
+}
 .mmCard {
   background: #fff;
   border-radius: 18px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.08);
-  padding: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+
+  padding: 16px 12px;
+
+  width: 100%;
+  max-width: 100%;
+
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .mmTitle {
@@ -36,26 +48,20 @@
 
 .mmGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+
+  column-gap: 2px;
+  row-gap: 6px;
+
+  width: 100%;
+  max-width: 100%;
+
+  box-sizing: border-box;
 }
 
-.mmDow {
-  font-size: 12px;
-  opacity: 0.7;
-  text-align: center;
-  font-weight: 800;
-  padding: 2px 0;
-}
 
-.mmDay {
-  border: 0;
-  background: transparent;
-  height: 36px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-weight: 800;
-}
+
 
 .mmDay:hover {
   background: #f1f6ff;
@@ -104,3 +110,162 @@
 .mDot.busy { background: #e03030; }
 .mDot.pending { background: #f2a700; }
 .mDot.reserved { background: #2a66ff; }
+
+
+.mmCard {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+
+  padding: 16px 12px;
+
+  width: 100%;
+  max-width: 100%;
+
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.mmTop {
+  margin-bottom: 14px;
+}
+
+.mmTitle {
+  font-weight: 900;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.mmMonthRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mmMonthName {
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mmNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mmNav button {
+  border: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #e9eef7;
+  font-weight: 900;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+
+.mmDow {
+  font-size: 11px;
+  opacity: 0.7;
+  text-align: center;
+  font-weight: 800;
+  padding: 3px 0;
+  min-width: 0;
+}
+
+.mmDay {
+  border: 0;
+  background: transparent;
+
+  width: 30px;
+  height: 30px;
+
+  max-width: 100%;
+
+  margin: 0 auto;
+
+  border-radius: 999px;
+
+  cursor: pointer;
+  font-weight: 800;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  box-sizing: border-box;
+}
+.mmDay:hover {
+  background: #f1f6ff;
+}
+
+.mmDay.muted {
+  opacity: 0.35;
+}
+
+.mmDay.selected {
+  outline: 2px solid #2a66ff;
+}
+
+.mmDay.mark-busy {
+  background: rgba(224, 48, 48, 0.16);
+  color: #b10000;
+}
+
+.mmDay.mark-pending {
+  background: rgba(242, 167, 0, 0.18);
+  color: #7a5300;
+}
+
+.mmDay.mark-reserved {
+  background: rgba(42, 102, 255, 0.16);
+  color: #0831b0;
+}
+
+.mmLegend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 12px;
+  opacity: 0.85;
+  flex-wrap: nowrap;
+}
+
+.mmLegend span {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.mDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-right: 5px;
+}
+
+.mDot.busy {
+  background: #e03030;
+}
+
+.mDot.pending {
+  background: #f2a700;
+}
+
+.mDot.reserved {
+  background: #2a66ff;
+}

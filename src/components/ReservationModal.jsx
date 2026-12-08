@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import "./../styles/reservationModal.css";
 
+import {
+  RACK_TIMEZONE,
+  formatDateInTimezone,
+  formatTimeInTimezone,
+} from "../utils/timezone";
+
 function isEmail(v = "") {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 }
@@ -27,6 +33,7 @@ export default function ReservationModal({
   isDataCenter = false,
   labLabel = "",
   securityLab = "exam",
+  displayTimezone = RACK_TIMEZONE,
 }) {
 
 const isSecurity = courseSlug === "security-scheduler";
@@ -94,16 +101,21 @@ useEffect(() => {
     return LENGTH_OPTIONS.find((x) => x.minutes === Number(form.lengthMinutes)) || LENGTH_OPTIONS[1];
   }, [form.lengthMinutes]);
 
-  const startText = useMemo(() => {
-    if (!startDate) return "";
-    return startDate.toLocaleString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }, [startDate]);
+const startText = useMemo(() => {
+  if (!startDate) return "";
+
+  const date = formatDateInTimezone(
+    startDate,
+    displayTimezone
+  );
+
+  const time = formatTimeInTimezone(
+    startDate,
+    displayTimezone
+  );
+
+  return `${date}, ${time}`;
+}, [startDate, displayTimezone]);
 
   const endDate = useMemo(() => {
     if (!startDate) return null;
@@ -111,16 +123,22 @@ useEffect(() => {
     return new Date(startDate.getTime() + mins * 60 * 1000);
   }, [startDate, form.lengthMinutes]);
 
-  const endText = useMemo(() => {
-    if (!endDate) return "";
-    return endDate.toLocaleString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }, [endDate]);
+const endText = useMemo(() => {
+  if (!endDate) return "";
+
+  const date = formatDateInTimezone(
+    endDate,
+    displayTimezone
+  );
+
+  const time = formatTimeInTimezone(
+    endDate,
+    displayTimezone
+  );
+
+  return `${date}, ${time}`;
+}, [endDate, displayTimezone]);
+
 
   const submit = async () => {
     setErr("");
@@ -208,14 +226,25 @@ useEffect(() => {
 )}
           <div className="rmRow2">
             <div>
-              <label className="rmLabel">Start</label>
-              <input className="rmInput" value={startText} readOnly />
+              <label className="rmLabel">
+                  Start — Your Time
+             </label>
+
+             <input
+          className="rmInput"
+            value={startText}
+          readOnly
+              />
+
+     <div className="rmHint">
+       Time Zone: <b>{displayTimezone}</b>
+        </div>
             </div>
             <div>
-  <label className="rmLabel">Length *</label>
+     <label className="rmLabel">Length *</label>
 
- {isSecurityExam ? (
-  <>
+      {isSecurityExam ? (
+      <>
     <input
       className="rmInput"
       value="4 hours (240 mins)"
@@ -225,8 +254,8 @@ useEffect(() => {
     <div className="rmHint">
       Price: <b>30 credits</b>
     </div>
-  </>
-) : isSecurityISE ? (
+     </>
+    ) : isSecurityISE ? (
   <>
     <input
       className="rmInput"
@@ -267,8 +296,15 @@ useEffect(() => {
 </div>
           </div>
           <div className="rmRow1">
-            <label className="rmLabel">End (auto)</label>
-            <input className="rmInput" value={endText} readOnly />
+           <label className="rmLabel">
+          End — Your Time (auto)
+        </label>
+
+         <input
+        className="rmInput"
+          value={endText}
+           readOnly
+             />
           </div>
 
           <label className="rmLabel">Full name *</label>

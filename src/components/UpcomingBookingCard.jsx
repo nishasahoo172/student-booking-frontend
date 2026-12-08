@@ -3,10 +3,19 @@ import RescheduleBookingModal from "./RescheduleBookingModal";
 import { cancelBooking } from "../services/bookingApi";
 import "../styles/upcomingBookingCard.css";
 
+import {
+  RACK_TIMEZONE,
+  formatDateInTimezone,
+  formatTimeRangeInTimezone,
+  parseIstBookingDate,
+} from "../utils/timezone";
+
 export default function UpcomingBookingCard({
   booking,
   onSuccess,
+  displayTimezone = RACK_TIMEZONE,
 }) {
+
   const [showReschedule, setShowReschedule] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
@@ -24,10 +33,15 @@ export default function UpcomingBookingCard({
     );
   }
 
-  const start = new Date(booking.startTime);
+ const start = parseIstBookingDate(
+  booking.startTime
+);
+
   const now = new Date();
 
-  const diff = start - now;
+  const diff = start
+  ? start.getTime() - now.getTime()
+  : 0;
 
   const hoursUntilStart =
     diff / (1000 * 60 * 60);
@@ -52,6 +66,27 @@ export default function UpcomingBookingCard({
       booking.status
     ) &&
     hoursUntilStart >= 24;
+
+
+    const localDateLabel =
+  formatDateInTimezone(
+    booking.startTime,
+    displayTimezone
+  );
+
+const localTimeLabel =
+  formatTimeRangeInTimezone(
+    booking.startTime,
+    booking.endTime,
+    displayTimezone
+  );
+
+const istTimeLabel =
+  formatTimeRangeInTimezone(
+    booking.startTime,
+    booking.endTime,
+    RACK_TIMEZONE
+  );
 
   const handleCancel = async () => {
     if (!canCancel || cancelling) {
@@ -140,17 +175,29 @@ export default function UpcomingBookingCard({
 
           <div className="ubCompactItem ubCompactDate">
             <span>Date</span>
-            <strong>
-              {booking.dateLabel}
-            </strong>
+           <strong>
+           {localDateLabel || booking.dateLabel}
+           </strong>
           </div>
 
           <div className="ubCompactItem">
-            <span>Time</span>
-            <strong>
-              {booking.timeLabel}
-            </strong>
-          </div>
+              <span>Your Time</span>
+
+             <strong>
+            {localTimeLabel || booking.timeLabel}
+           </strong>
+
+             <small
+          style={{
+           display: "block",
+           marginTop: "3px",
+            color: "#64748b",
+            fontSize: "11px",
+            }}
+          >
+          {displayTimezone}
+        </small>
+         </div>
 
           <div className="ubCompactItem">
             <span>Duration</span>
@@ -237,19 +284,37 @@ export default function UpcomingBookingCard({
 
                 <div className="ubCancelBookingInfo">
 
-                  <div>
-                    <span>Date</span>
-                    <strong>
-                      {booking.dateLabel}
-                    </strong>
-                  </div>
+                   <div>
+  <span>Date</span>
+  <strong>
+    {localDateLabel || booking.dateLabel}
+  </strong>
+</div>
 
-                  <div>
-                    <span>Time</span>
-                    <strong>
-                      {booking.timeLabel}
-                    </strong>
-                  </div>
+<div>
+  <span>Your Time</span>
+  <strong>
+    {localTimeLabel || booking.timeLabel}
+  </strong>
+
+  <small
+    style={{
+      display: "block",
+      marginTop: "3px",
+      color: "#64748b",
+      fontSize: "11px",
+    }}
+  >
+    {displayTimezone}
+  </small>
+</div>
+
+<div>
+  <span>IST Reference</span>
+  <strong>
+    {istTimeLabel}
+  </strong>
+</div>
 
                   <div>
                     <span>Rack</span>
@@ -339,6 +404,7 @@ export default function UpcomingBookingCard({
         <RescheduleBookingModal
           open={showReschedule}
           booking={booking}
+          displayTimezone={displayTimezone}
           onClose={() =>
             setShowReschedule(false)
           }

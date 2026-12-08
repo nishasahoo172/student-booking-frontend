@@ -3,6 +3,12 @@ import "../styles/rescheduleModal.css";
 import { COURSE_RACKS } from "../data/courseRacks";
 import api from "../services/api";
 
+import {
+  RACK_TIMEZONE,
+  formatDateInTimezone,
+  formatTimeRangeInTimezone,
+  formatTimeInTimezone,
+} from "../utils/timezone";
 // =========================
 // Add helper HERE
 // =========================
@@ -26,9 +32,9 @@ export default function RescheduleBookingModal({
   open,
   booking,
   onClose,
- onSuccess,
+  onSuccess,
+  displayTimezone = RACK_TIMEZONE,
 }) {
-
     
 //  console.log("✅ RescheduleBookingModal Rendered");
 
@@ -43,6 +49,26 @@ export default function RescheduleBookingModal({
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
+
+  const currentLocalDate =
+  formatDateInTimezone(
+    booking?.startTime,
+    displayTimezone
+  );
+
+const currentLocalTime =
+  formatTimeRangeInTimezone(
+    booking?.startTime,
+    booking?.endTime,
+    displayTimezone
+  );
+
+const currentIstTime =
+  formatTimeRangeInTimezone(
+    booking?.startTime,
+    booking?.endTime,
+    RACK_TIMEZONE
+  );
 
 useEffect(() => {
 
@@ -149,15 +175,39 @@ setTimeout(() => {
 
           <h3>Current Booking</h3>
 
-          <div className="rbRow">
-            <span>Date</span>
-            <strong>{booking?.dateLabel}</strong>
-          </div>
+         <div className="rbRow">
+  <span>Date</span>
 
-          <div className="rbRow">
-            <span>Time</span>
-            <strong>{booking?.timeLabel}</strong>
-          </div>
+  <strong>
+    {currentLocalDate ||
+      booking?.dateLabel}
+  </strong>
+</div>
+
+<div className="rbRow">
+  <span>Your Time</span>
+
+  <strong>
+    {currentLocalTime ||
+      booking?.timeLabel}
+  </strong>
+</div>
+
+<div className="rbRow">
+  <span>Time Zone</span>
+
+  <strong>
+    {displayTimezone}
+  </strong>
+</div>
+
+<div className="rbRow">
+  <span>IST Reference</span>
+
+  <strong>
+    {currentIstTime}
+  </strong>
+</div>
 
           <div className="rbRow">
             <span>Rack</span>
@@ -183,7 +233,7 @@ setTimeout(() => {
 
           <div className="rbField">
 
-            <label>New Date</label>
+           <label>New Date (IST Rack Date)</label>
 
             <input
               type="date"
@@ -239,6 +289,11 @@ setTimeout(() => {
                 Select a new available slot.
               </p>
 
+              <p className="rbSlotHint">
+            Displayed in:{" "}
+           <strong>{displayTimezone}</strong>
+             </p>
+
              <div className="rbSlots">
 
   {loadingSlots ? (
@@ -265,9 +320,15 @@ setTimeout(() => {
      }`}
     onClick={() => setSelectedSlot(index)}
     >
-    {formatTime(slot.startTime)}
-    {" - "}
-    {formatTime(slot.endTime)}
+    {formatTimeInTimezone(
+  slot.startTime,
+  displayTimezone
+)}
+{" - "}
+{formatTimeInTimezone(
+  slot.endTime,
+  displayTimezone
+)}
    </button>
      ))
 
