@@ -29,7 +29,8 @@ export default function ReservationModal({
   startDate,
   onSubmit,
   initialUser,
-  allowedRacks = ["1"],
+ allowedRacks = ["1"],
+  selectedRack,
   isDataCenter = false,
   labLabel = "",
   securityLab = "exam",
@@ -47,7 +48,7 @@ const fixedSecurityDuration = isSecurityISE
   : null;
 
   const [form, setForm] = useState({
-    rack: allowedRacks?.[0] ?? "1", // ✅ NEW
+   rack: selectedRack ?? allowedRacks?.[0] ?? "1",
     fullName: "",
     email: "",
     phone: "",
@@ -67,7 +68,7 @@ useEffect(() => {
   setForm((s) => ({
     ...s,
 
-    rack: allowedRacks?.[0] ?? s.rack ?? "1",
+    rack: selectedRack ?? allowedRacks?.[0] ?? s.rack ?? "1",
 
     fullName:
       initialUser?.fullName ||
@@ -93,6 +94,7 @@ useEffect(() => {
   open,
   initialUser,
   allowedRacks,
+  selectedRack,
   fixedSecurityDuration,
 ]);
 
@@ -206,24 +208,13 @@ const endText = useMemo(() => {
   <>
     <label className="rmLabel">Rack *</label>
 
-    <select
-      className="rmInput"
-      value={form.rack}
-      onChange={(e) =>
-        setForm((s) => ({
-          ...s,
-          rack: e.target.value,
-        }))
-      }
-    >
-      {allowedRacks.map((r) => (
-        <option key={r} value={r}>
-          Rack {r}
-        </option>
-      ))}
-    </select>
-  </>
-)}
+   <input
+   className="rmInput"
+    value={`Rack ${form.rack}`}
+    readOnly
+    />
+    </>
+     )}
           <div className="rmRow2">
             <div>
               <label className="rmLabel">

@@ -1304,6 +1304,11 @@ const gridCols = useMemo(
   onSubmit={submitReservation}
   initialUser={user}
   allowedRacks={availableRacks}
+  selectedRack={
+  isSecurity && securityLab === "ise"
+    ? undefined
+    : effectiveRack
+  }
   isDataCenter={isDataCenter}
   labLabel={dcLab?.label || ""}
   securityLab={securityLab}
